@@ -1,0 +1,29 @@
+FREEWARE END USER LICENSE AGREEMENT (EULA)
+Copyright (c) 2026 PfX89. All rights reserved.
+
+1. GRANT OF LICENSE
+You are granted a free, non-exclusive, non-transferable license to use and share unmodified copies of this Software including for personal, professional, commercial, and business purposes, subject to the terms and restrictions of this Agreement.
+
+2. OWNERSHIP
+All rights, title, and interest in and to the Software, including all intellectual property rights, remain exclusively with the author, PfX89.
+This Agreement grants permission to use and distribute the Software under the conditions specified herein. It does not transfer any ownership rights to the Software to the licensee.
+
+3. RESTRICTIONS
+You may NOT:
+- Sell, rent, lease, sublicense, or charge a fee for the Software or its distribution.
+- Upload, host, mirror, or distribute the Software on public websites, download portals, repositories, or file-sharing networks.
+- Modify, adapt, or redistribute modified versions of the Software.
+- Claim authorship or ownership of the Software, or remove or alter its copyright notices and accompanying license.
+- Impose additional licensing terms or restrictions on copies of the Software that you distribute.
+- Except to the extent expressly permitted by applicable mandatory law, you may not reverse-engineer, decompile, or disassemble the Software.
+
+4. DISTRIBUTION
+You may share the Software strictly on a private, direct, person-to-person basis (such as via physical media, email, or private messaging), provided that:
+- The Software remains completely unmodified.
+- Recipients are provided with the same rights and restrictions under this Agreement.
+
+Public redistribution is prohibited without prior written permission from the author.
+
+5. DISCLAIMER OF WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE USE OF OR INABILITY TO USE THE SOFTWARE.
