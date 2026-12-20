@@ -23,7 +23,7 @@ The program saves its settings in `screenshot_scheduler.ini` next to the `.exe`,
 
 ### Windows SmartScreen warning
 
-The `.exe` is not code-signed, so Windows may show **"Windows protected your PC"** the first time you run it. To continue:
+Screenshot Scheduler is free, and code-signing certificates cost money every year, so the `.exe` is not signed. Because of this, Windows may show **"Windows protected your PC"** the first time you run it. To continue:
 
 1. Click **More info**.
 2. Click **Run anyway**.
