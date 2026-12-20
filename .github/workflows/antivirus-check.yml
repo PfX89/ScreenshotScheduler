@@ -1,0 +1,101 @@
+name: Weekly antivirus check
+
+# Runs every Monday at 07:37 UTC (09:37 Athens in winter),
+# and can be started by hand from the Actions tab.
+# Needs the repository secret VT_API_KEY (a VirusTotal API key).
+on:
+  schedule:
+    - cron: "37 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the exe from the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir dl
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern "*.exe" --dir dl
+          ls -l dl
+
+      - name: Scan with VirusTotal (fails if any engine flags it)
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, sys, time, uuid, urllib.request, urllib.error
+
+          key = os.environ.get("VT_API_KEY", "")
+          if not key:
+              sys.exit("::error::The VT_API_KEY secret is missing. Add it under Settings > Secrets and variables > Actions.")
+          API = "https://www.virustotal.com/api/v3"
+
+          def call(url, data=None, headers=None):
+              h = {"x-apikey": key, "accept": "application/json"}
+              h.update(headers or {})
+              for attempt in range(6):
+                  try:
+                      req = urllib.request.Request(url, data=data, headers=h,
+                                                   method="POST" if data is not None else "GET")
+                      with urllib.request.urlopen(req, timeout=300) as r:
+                          return json.load(r)
+                  except urllib.error.HTTPError as e:
+                      if e.code == 429 and attempt < 5:   # free API: 4 requests/minute
+                          time.sleep(60)
+                          continue
+                      sys.exit(f"::error::VirusTotal returned HTTP {e.code}: {e.read().decode(errors='replace')}")
+
+          exes = glob.glob("dl/*.exe")
+          if not exes:
+              sys.exit("::error::The latest release has no .exe asset.")
+          failed = False
+          summary = ["## VirusTotal", ""]
+          for path in exes:
+              name = os.path.basename(path)
+              blob = open(path, "rb").read()
+              boundary = uuid.uuid4().hex
+              body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; "
+                      f"filename=\"{name}\"\r\nContent-Type: application/octet-stream\r\n\r\n").encode() \
+                     + blob + f"\r\n--{boundary}--\r\n".encode()
+              # Files over 32 MB need a one-off upload URL.
+              url = API + "/files"
+              if len(blob) > 32 * 1024 * 1024:
+                  url = call(API + "/files/upload_url")["data"]
+              analysis_id = call(url, body, {"content-type": f"multipart/form-data; boundary={boundary}"})["data"]["id"]
+              print(f"Submitted {name}, analysis {analysis_id}. Waiting for results...")
+
+              for _ in range(60):   # up to about 30 minutes
+                  time.sleep(30)
+                  res = call(f"{API}/analyses/{analysis_id}")
+                  if res["data"]["attributes"]["status"] == "completed":
+                      break
+              else:
+                  sys.exit("::error::VirusTotal analysis did not finish in 30 minutes.")
+
+              attrs = res["data"]["attributes"]
+              stats = attrs["stats"]
+              sha256 = res.get("meta", {}).get("file_info", {}).get("sha256", "")
+              flagged = {eng: r.get("result") or r.get("category")
+                         for eng, r in attrs["results"].items()
+                         if r.get("category") in ("malicious", "suspicious")}
+              link = f"https://www.virustotal.com/gui/file/{sha256}" if sha256 else ""
+              summary.append(f"**{name}**: {stats.get('malicious', 0)} malicious, "
+                             f"{stats.get('suspicious', 0)} suspicious, "
+                             f"{stats.get('undetected', 0)} undetected. {link}")
+              print(json.dumps(stats, indent=2))
+              for eng, verdict in sorted(flagged.items()):
+                  summary.append(f"- {eng}: {verdict}")
+                  print(f"::error::{eng} flagged {name}: {verdict}")
+              if flagged:
+                  failed = True
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(summary) + "\n")
+          print("\n".join(summary))
+          sys.exit(1 if failed else 0)
+          PY
