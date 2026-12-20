@@ -30,7 +30,7 @@ jobs:
           python3 - <<'PY'
           import glob, json, os, sys, time, uuid, urllib.request, urllib.error
 
-          key = os.environ.get("VT_API_KEY", "")
+          key = os.environ.get("VT_API_KEY", "").strip()
           if not key:
               sys.exit("::error::The VT_API_KEY secret is missing. Add it under Settings > Secrets and variables > Actions.")
           API = "https://www.virustotal.com/api/v3"
