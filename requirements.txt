@@ -1,2 +1,13 @@
-Pillow>=10.0
-pystray>=0.19
+# Exact library versions Screenshot Scheduler is built with.
+# build_exe.bat installs these, and the monthly GitHub check scans them for known vulnerabilities.
+# To move to a newer version: change the number here, rebuild, test, then copy this file to the GitHub repo.
+pillow==13.0.0
+pystray==0.19.5
+six==1.17.0
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+altgraph==0.17.5
+pefile==2024.8.26
+pywin32-ctypes==0.2.3
+packaging==26.4
+setuptools==84.2.1

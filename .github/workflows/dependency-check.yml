@@ -20,58 +20,56 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install requirements and PyInstaller
+      - name: Install the pinned versions
         shell: bash
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pyinstaller pip-audit
+          python -m pip install -r requirements.txt
+          python -m pip install pip-audit
 
-      - name: Report installed versions and new releases
+      - name: Report newer releases (warnings only)
         shell: bash
         run: |
           python - <<'PY'
-          import json, os, urllib.request
-          from datetime import datetime, timedelta, timezone
-          from importlib.metadata import version
+          import json, os, re, urllib.request
 
-          cutoff = datetime.now(timezone.utc) - timedelta(days=35)
           lines = ["## Dependencies", "",
-                   "| Package | Installed | Latest on PyPI | Released | New in last 35 days |",
-                   "|---|---|---|---|---|"]
-          recent = []
-          for pkg in ("Pillow", "pystray", "pyinstaller"):
+                   "| Package | Pinned (used for the exe) | Latest on PyPI | Released |",
+                   "|---|---|---|---|"]
+          newer = []
+          for raw in open("requirements.txt", encoding="utf-8"):
+              m = re.match(r"\s*([A-Za-z0-9_.\-]+)\s*==\s*([^\s;#]+)", raw)
+              if not m:
+                  continue
+              pkg, pinned = m.groups()
               with urllib.request.urlopen(f"https://pypi.org/pypi/{pkg}/json", timeout=30) as r:
                   data = json.load(r)
               latest = data["info"]["version"]
               files = data["releases"].get(latest) or []
-              when = min((datetime.fromisoformat(f["upload_time_iso_8601"].replace("Z", "+00:00"))
-                          for f in files), default=None)
-              is_new = bool(when and when >= cutoff)
-              if is_new:
-                  recent.append(f"{pkg} {latest}")
-              lines.append(f"| {pkg} | {version(pkg)} | {latest} | "
-                           f"{when.date() if when else '?'} | {'yes' if is_new else 'no'} |")
+              when = min((f["upload_time_iso_8601"][:10] for f in files), default="?")
+              mark = ""
+              if latest != pinned:
+                  newer.append(f"{pkg} {latest} (you use {pinned})")
+                  mark = " **newer**"
+              lines.append(f"| {pkg} | {pinned} | {latest}{mark} | {when} |")
           lines.append("")
           print("\n".join(lines))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write("\n".join(lines) + "\n")
-          for item in recent:
-              print(f"::warning::New release this month: {item}. Rebuild and test the exe with it.")
+          for item in newer:
+              print(f"::warning::Newer release available: {item}. Update requirements.txt, rebuild and test when ready.")
           PY
-          echo "Other outdated packages in the environment:"
-          python -m pip list --outdated
 
-      - name: Audit for known vulnerabilities (fails on findings)
+      - name: Audit the pinned versions for known vulnerabilities (fails on findings)
         shell: bash
         run: |
-          python -m pip freeze --exclude pip-audit > installed.txt
           {
-            echo "## pip-audit"
+            echo "## pip-audit (pinned versions in requirements.txt)"
             echo
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           set +e
-          python -m pip_audit -r installed.txt --desc 2>&1 | tee audit.txt
+          python -m pip_audit -r requirements.txt --no-deps --desc 2>&1 | tee audit.txt
           status=${PIPESTATUS[0]}
           set -e
           cat audit.txt >> "$GITHUB_STEP_SUMMARY"
