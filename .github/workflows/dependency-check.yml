@@ -62,14 +62,19 @@ jobs:
 
       - name: Audit the pinned versions for known vulnerabilities (fails on findings)
         shell: bash
+        # Ignored on purpose (remove the line once Pillow ships a fix and requirements.txt uses it):
+        #   CVE-2026-137940  Pillow 13.0.0 ImageMath divide/modulo crash; Screenshot Scheduler never uses ImageMath.
+        env:
+          IGNORE: "--ignore-vuln CVE-2026-137940"
         run: |
+          echo "Ignored on purpose: CVE-2026-137940 (Pillow ImageMath, not used by the app)" >> "$GITHUB_STEP_SUMMARY"
           {
             echo "## pip-audit (pinned versions in requirements.txt)"
             echo
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           set +e
-          python -m pip_audit -r requirements.txt --no-deps --desc 2>&1 | tee audit.txt
+          python -m pip_audit -r requirements.txt --no-deps --desc $IGNORE 2>&1 | tee audit.txt
           status=${PIPESTATUS[0]}
           set -e
           cat audit.txt >> "$GITHUB_STEP_SUMMARY"
